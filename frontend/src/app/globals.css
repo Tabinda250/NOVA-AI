@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nova-bg: #f8f9fb;
+  --nova-surface: #ffffff;
+  --nova-elevated: #f1f3f7;
+  --nova-border: rgba(15, 23, 42, 0.1);
+  --nova-text: #0f172a;
+  --nova-muted: #64748b;
+  --nova-accent: #6366f1;
+}
+
+html.dark {
+  --nova-bg: #0c0d10;
+  --nova-surface: #13151a;
+  --nova-elevated: #1b1e25;
+  --nova-border: rgba(255, 255, 255, 0.08);
+  --nova-text: #f3f4f6;
+  --nova-muted: #9ca3af;
+  --nova-accent: #818cf8;
+}
+
+/* Minimal scrollbar styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+/* Highlight.js syntax colors */
+.hljs {
+  color: #e2e8f0;
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #64748b;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: #c084fc;
+}
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp {
+  color: #86efac;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable {
+  color: #fca5a5;
+}
+.hljs-title,
+.hljs-section,
+.hljs-function .hljs-title {
+  color: #93c5fd;
+}
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-built_in {
+  color: #fde047;
+}
+.hljs-attr,
+.hljs-attribute {
+  color: #7dd3fc;
+}
