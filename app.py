@@ -142,10 +142,16 @@ init_state()
 with st.sidebar:
     st.markdown('<div class="nova-brand">✦ NOVA AI</div><div class="nova-sub">Your personal AI workspace</div>', unsafe_allow_html=True)
     st.write("")
-    if st.button("＋  New chat", use_container_width=True):
-        new_chat(); st.rerun()
-    st.markdown("---")
-    st.markdown("**Your conversations**")
+   if st.button("＋  New chat", use_container_width=True):
+    new_chat()
+    st.rerun()
+
+if st.button("👤  My Profile", use_container_width=True):
+    st.session_state.show_profile = not st.session_state.get("show_profile", False)
+    st.rerun()
+
+st.markdown("---")
+st.markdown("**Your conversations**")
     search = st.text_input("Search chats", placeholder="Find a conversation…", label_visibility="collapsed")
     chats = sorted(st.session_state.chats.items(), key=lambda x: x[1]["created"], reverse=True)
     for cid, chat in chats:
@@ -185,6 +191,45 @@ with st.sidebar:
             if st.button("Clear uploaded documents", use_container_width=True):
                 st.session_state.documents = []; st.rerun()
     st.markdown('<div class="small-muted">NOVA AI · Streamlit Edition</div>', unsafe_allow_html=True)
+if st.session_state.get("show_profile", False):
+    st.markdown("## 👤 My Profile")
+    st.success("👤 Guest Mode — You are using NOVA AI without signing in.")
+
+st.caption(
+    "No account required. Your chats and profile information "
+    "are available during your current browser session."
+)
+    st.markdown("Manage your personal information and preferences.")
+
+    st.divider()
+
+    st.subheader("Personal Information")
+
+    st.session_state.profile_name = st.text_input(
+        "Full Name",
+        value=st.session_state.get("profile_name", "")
+    )
+
+    st.session_state.profile_email = st.text_input(
+        "Email Address",
+        value=st.session_state.get("profile_email", "")
+    )
+
+    st.session_state.profile_about = st.text_area(
+        "About Me",
+        value=st.session_state.get("profile_about", ""),
+        placeholder="Tell us something about yourself..."
+    )
+
+    if st.button("💾 Save Profile"):
+        st.success("Profile saved for this session!")
+
+    st.divider()
+    st.subheader("AI Preferences")
+    st.write("Preferred AI Model:", st.session_state.model_label)
+    st.write("Response Style:", st.session_state.response_style)
+
+    st.stop()
 
 if not st.session_state.active_chat or st.session_state.active_chat not in st.session_state.chats:
     new_chat()
