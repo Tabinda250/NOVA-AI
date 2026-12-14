@@ -204,7 +204,7 @@ if not messages:
 else:
     st.markdown(f"### {chat['title']}")
     for i, msg in enumerate(messages):
-        with st.chat_message(msg["role"], avatar="✨"✦" if msg["role"] == "assistant" else "🙂"):
+        with st.chat_message(msg["role"], avatar="✨" if msg["role"] == "assistant" else "🙂"):
             st.markdown(msg["content"])
             if msg["role"] == "assistant":
                 st.caption(f"{msg.get('model', 'NOVA AI')} · {msg.get('time', '')}")
