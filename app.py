@@ -204,7 +204,7 @@ if not messages:
 else:
     st.markdown(f"### {chat['title']}")
     for i, msg in enumerate(messages):
-        with st.chat_message(msg["role"], avatar="✦" if msg["role"] == "assistant" else "🙂"):
+        with st.chat_message(msg["role"], avatar="✨"✦" if msg["role"] == "assistant" else "🙂"):
             st.markdown(msg["content"])
             if msg["role"] == "assistant":
                 st.caption(f"{msg.get('model', 'NOVA AI')} · {msg.get('time', '')}")
@@ -244,9 +244,9 @@ if prompt:
         context = retrieve_context(prompt, st.session_state.documents)
         api_messages = [{"role": "system", "content": build_system_prompt(context)}]
         api_messages.extend({"role": m["role"], "content": m["content"]} for m in messages[-30:])
-        with st.chat_message("user", avatar="🙂"):
+        with st.chat_message("user",avatar="✨"):
             st.markdown(prompt)
-        with st.chat_message("assistant", avatar="✦"):
+        with st.chat_message("assistant", avatar="✨"):
             placeholder = st.empty()
             full = ""
             try:
