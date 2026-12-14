@@ -1,160 +1,96 @@
-    .stTextArea textarea,
-    .stSelectbox div[data-baseweb="select"] {
-        background: #171b25 !important;
-        border-color: var(--nova-line) !important;
-        border-radius: 10px !important;
-    }
+import io
+import re
+import uuid
+from datetime import datetime
 
-    div[data-testid="stMetric"] {
-        background: var(--nova-card);
-        padding: 14px;
-        border: 1px solid var(--nova-line);
-        border-radius: 13px;
-    }
+import streamlit as st
+from openai import OpenAI
+from pypdf import PdfReader
+from docx import Document as DocxDocument
 
-    hr {
-        border-color: var(--nova-line) !important;
-    }
 
-    .small-muted {
-        color: var(--nova-muted);
-        font-size: 12px;
-    }
+# ------------------------------------------------------------
+# NOVA AI CONFIGURATION
+# ------------------------------------------------------------
 
-    .stChatInput textarea {
-        background: #171b25 !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
+MODELS = {
+    "GPT-OSS 120B": "openai/gpt-oss-120b",
+    "GPT-OSS 20B": "openai/gpt-oss-20b",
+    "Qwen 3.8 27B": "qwen/qwen3.8-27b",
+}
+STT_MODEL = "whisper-large-v3-turbo"
+
+st.set_page_config(
+    page_title="NOVA AI",
+    page_icon="✦",
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 
 # ------------------------------------------------------------
-# SESSION STATE
+# CUSTOM DESIGN
 # ------------------------------------------------------------
 
-def init_state():
-    defaults = {
-        "chats": {},
-        "active_chat": None,
-        "documents": [],
-        "api_key": "",
-        "model_label": "GPT-OSS 120B",
-        "temperature": 0.7,
-        "response_style": "Balanced",
-        "system_instructions": "",
-        "pending_prompt": "",
-        "show_profile": False,
-        "profile_name": "",
-        "profile_email": "",
-        "profile_about": "",
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    :root {
+        --nova-bg: #0b0d12;
+        --nova-panel: #12151d;
+        --nova-card: #181c27;
+        --nova-line: rgba(255,255,255,.09);
+        --nova-muted: #9aa3b5;
+        --nova-accent: #8b83ff;
     }
 
-    for key, value in defaults.items():
-        if key not in st.session_state:
-            st.session_state[key] = value
-
-
-def new_chat():
-    chat_id = str(uuid.uuid4())
-    st.session_state.chats[chat_id] = {
-        "title": "New conversation",
-        "messages": [],
-        "created": datetime.now().strftime("%d %b %Y, %I:%M %p"),
+    html, body, [class*="css"] {
+        font-family: 'DM Sans', sans-serif;
     }
-    st.session_state.active_chat = chat_id
 
+    .stApp {
+        background:
+            radial-gradient(ellipse at 50% -15%, rgba(102,91,255,.15), transparent 42%),
+            var(--nova-bg);
+        color: #f4f5fb;
+    }
 
-def get_client():
-    key = st.session_state.api_key.strip()
+    [data-testid="stSidebar"] {
+        background: #10131b;
+        border-right: 1px solid var(--nova-line);
+    }
 
-    if not key:
-        try:
-            key = st.secrets.get("GROQ_API_KEY", "").strip()
-        except Exception:
-            key = ""
+    .nova-brand {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 25px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin: 5px 0 2px;
+    }
 
-    if not key:
-        return None
+    .nova-sub {
+        color: var(--nova-muted);
+        font-size: 12px;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+    }
 
-    return OpenAI(
-        api_key=key,
-        base_url="https://api.groq.com/openai/v1",
-    )
+    .hero {
+        padding: 54px 18px 25px;
+        text-align: center;
+    }
 
+    .hero-mark {
+        font-size: 12px;
+        letter-spacing: 4px;
+        color: #aaa5ff;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
 
-# ------------------------------------------------------------
-# DOCUMENT PROCESSING
-# ------------------------------------------------------------
-
-def extract_file(upload):
-    name = upload.name
-    raw = upload.getvalue()
-    extension = name.lower().rsplit(".", 1)[-1]
-
-    if extension == "txt":
-        return raw.decode("utf-8", errors="replace")
-
-    if extension == "pdf":
-        reader = PdfReader(io.BytesIO(raw))
-        return "\n".join(
-            page.extract_text() or "" for page in reader.pages
-        )
-
-    if extension == "docx":
-        document = DocxDocument(io.BytesIO(raw))
-        pieces = [
-            paragraph.text
-            for paragraph in document.paragraphs
-            if paragraph.text.strip()
-        ]
-
-        for table in document.tables:
-            for row in table.rows:
-                pieces.append(
-                    " | ".join(cell.text.strip() for cell in row.cells)
-                )
-
-        return "\n".join(pieces)
-
-    raise ValueError("Supported formats are PDF, TXT and DOCX.")
-
-
-def split_chunks(text, size=1000, overlap=180):
-    text = re.sub(r"\s+", " ", text).strip()
-
-    if not text:
-        return []
-
-    step = max(1, size - overlap)
-    return [
-        text[index:index + size]
-        for index in range(0, len(text), step)
-    ]
-
-
-def retrieve_context(query, documents, top_k=4):
-    query_terms = set(re.findall(r"[a-z0-9]{2,}", query.lower()))
-    scored_chunks = []
-
-    for document in documents:
-        for chunk in document["chunks"]:
-            chunk_terms = set(re.findall(r"[a-z0-9]{2,}", chunk.lower()))
-
-            if not query_terms or not chunk_terms:
-                continue
-
-            score = len(query_terms & chunk_terms) / (
-                len(query_terms) ** 0.5 * len(chunk_terms) ** 0.5
-            )
-
-            if score > 0:
-                scored_chunks.append(
-                    (score, document["name"], chunk)
-                )
-
-    scored_chunks.sort(key=lambda item: item[0], reverse=True)
-
-    return [
-        f"[Document: {name}]\n{chunk}"
+    .hero h1 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: clamp(38px, 6vw, 64px);
+        line-height: 1.05;
